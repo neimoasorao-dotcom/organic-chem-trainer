@@ -76,14 +76,7 @@
       overflow: hidden;
     }
 
-    .pc-only-btn {
-      display: none;
-    }
-
     @media (min-width: 600px) {
-      .pc-only-btn {
-        display: inline-flex;
-      }
       body {
         display: flex;
         align-items: center;
@@ -327,23 +320,7 @@
       grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr) minmax(0, 0.92fr) 26px;
     }
 
-    .col-ex-cell {
-      display: none;
-    }
 
-    @media (min-width: 660px) {
-      body:not(.size-compact) .col-ex-cell {
-        display: flex;
-      }
-      body:not(.size-compact) .col-header,
-      body:not(.size-compact) .list-row {
-        grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr) minmax(0, 1.35fr) 30px;
-      }
-      body:not(.size-compact) .col-header.is-func,
-      body:not(.size-compact) .list-row.is-func {
-        grid-template-columns: minmax(0, 0.62fr) minmax(0, 0.92fr) minmax(0, 0.92fr) minmax(0, 1.35fr) 30px;
-      }
-    }
 
     .col-toggle {
       min-width: 0;
@@ -1041,6 +1018,36 @@
       font-weight: 800;
       color: var(--duo-blue-dark);
       font-variant-numeric: tabular-nums;
+    }
+    /* Responsive visibility overrides (end of stylesheet to prevent cascade override) */
+    .gear-btn.pc-only-btn {
+      display: none;
+    }
+
+    .col-toggle.col-ex-cell,
+    .tap-box.col-ex-cell {
+      display: none;
+    }
+
+    @media (min-width: 600px) {
+      .gear-btn.pc-only-btn {
+        display: inline-flex;
+      }
+    }
+
+    @media (min-width: 660px) {
+      body:not(.size-compact) .col-toggle.col-ex-cell,
+      body:not(.size-compact) .tap-box.col-ex-cell {
+        display: flex;
+      }
+      body:not(.size-compact) .col-header,
+      body:not(.size-compact) .list-row {
+        grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr) minmax(0, 1.35fr) 30px;
+      }
+      body:not(.size-compact) .col-header.is-func,
+      body:not(.size-compact) .list-row.is-func {
+        grid-template-columns: minmax(0, 0.62fr) minmax(0, 0.92fr) minmax(0, 0.92fr) minmax(0, 1.35fr) 30px;
+      }
     }
   </style>
 </head>
