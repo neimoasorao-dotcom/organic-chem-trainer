@@ -27,6 +27,10 @@
       --duo-purple: #ce82ff;
       --font: 'Hiragino Maru Gothic ProN', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', system-ui, -apple-system, sans-serif;
       --mono: 'SFMono-Regular', Consolas, Menlo, monospace;
+      --ui-scale: 1;
+      --app-w: 480px;
+      --app-h: min(820px, calc(100dvh - 32px));
+      --page-pad: 16px;
     }
 
     * {
@@ -34,6 +38,10 @@
       margin: 0;
       padding: 0;
       -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      font-size: calc(16px * var(--ui-scale));
     }
 
     html, body {
@@ -58,7 +66,7 @@
     /* App Shell: 100dvh, zero horizontal/vertical overflow */
     .app {
       width: 100%;
-      max-width: 480px;
+      max-width: var(--app-w);
       height: 100dvh;
       margin: 0 auto;
       background: var(--bg);
@@ -73,13 +81,18 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 16px;
+        padding: var(--page-pad);
       }
       .app {
-        height: min(820px, calc(100dvh - 32px));
+        height: var(--app-h);
         border: 2px solid var(--border);
         border-radius: 24px;
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.06);
+      }
+      body.size-full .app {
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
       }
     }
 
@@ -98,7 +111,7 @@
     .progress-outer {
       flex: 1;
       min-width: 0;
-      height: 16px;
+      height: calc(16px * var(--ui-scale));
       background: var(--border);
       border-radius: 999px;
       overflow: hidden;
@@ -135,8 +148,8 @@
 
     .gear-btn {
       flex-shrink: 0;
-      width: 36px;
-      height: 36px;
+      width: calc(36px * var(--ui-scale));
+      height: calc(36px * var(--ui-scale));
       border-radius: 12px;
       border: 2px solid var(--border);
       border-bottom-width: 3px;
@@ -183,7 +196,7 @@
       font-weight: 800;
       font-size: 0.94rem;
       letter-spacing: 0.02em;
-      height: 48px;
+      height: calc(48px * var(--ui-scale));
       padding: 0 18px;
       border-radius: 14px;
       border: 2px solid transparent;
@@ -304,7 +317,7 @@
 
     .col-toggle {
       min-width: 0;
-      height: 28px;
+      height: calc(28px * var(--ui-scale));
       padding: 0 6px;
       border-radius: 8px;
       border: 1.5px solid var(--border);
@@ -405,7 +418,7 @@
     }
 
     .tap-box.col-struct svg {
-      height: 24px;
+      height: calc(24px * var(--ui-scale));
       width: auto;
       max-width: 100%;
     }
@@ -442,8 +455,8 @@
     }
 
     .done-dot {
-      width: 24px;
-      height: 24px;
+      width: calc(24px * var(--ui-scale));
+      height: calc(24px * var(--ui-scale));
       border-radius: 50%;
       border: 2px solid var(--border-dark);
       display: inline-flex;
@@ -573,7 +586,7 @@
     }
 
     .visual-main svg {
-      height: 68px;
+      height: calc(68px * var(--ui-scale));
       width: auto;
       max-width: 100%;
     }
@@ -677,7 +690,7 @@
     .quiz-tile {
       min-width: 0;
       width: 100%;
-      min-height: 68px;
+      min-height: calc(68px * var(--ui-scale));
       padding: 10px 8px;
       border-radius: 16px;
       border: 2px solid var(--border);
@@ -702,7 +715,7 @@
     }
 
     .quiz-tile svg {
-      height: 36px;
+      height: calc(36px * var(--ui-scale));
       width: auto;
       max-width: 100%;
     }
@@ -873,7 +886,7 @@
     .drawer-bg {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.35);
+      background: rgba(0, 0, 0, 0.22);
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s;
@@ -891,6 +904,7 @@
     .drawer {
       width: 100%;
       max-width: 480px;
+      font-size: 16px;
       background: #ffffff;
       border-radius: 22px 22px 0 0;
       padding: 18px 18px calc(20px + env(safe-area-inset-bottom, 0px));
@@ -975,6 +989,28 @@
       background: var(--duo-red);
       border-color: var(--duo-red-dark);
       color: #ffffff;
+    }
+
+    .scale-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .scale-slider {
+      flex: 1;
+      accent-color: var(--duo-blue);
+      height: 6px;
+      cursor: pointer;
+    }
+
+    .scale-val {
+      min-width: 48px;
+      text-align: right;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--duo-blue-dark);
+      font-variant-numeric: tabular-nums;
     }
   </style>
 </head>
@@ -1110,6 +1146,20 @@
         </div>
       </div>
 
+      <div class="set-group">
+        <div class="set-label">画面サイズ（縦画面PC向け調整）</div>
+        <div class="chip-wrap" id="set-frame">
+          <button type="button" class="chip active" data-val="compact">標準</button>
+          <button type="button" class="chip" data-val="wide">大きめ</button>
+          <button type="button" class="chip" data-val="full">画面いっぱい</button>
+        </div>
+        <div class="scale-row">
+          <span class="set-label" style="min-width:44px;">拡大率</span>
+          <input type="range" class="scale-slider" id="range-scale" min="80" max="160" step="5" value="100" aria-label="文字とUIの拡大率">
+          <span class="scale-val" id="scale-val">100%</span>
+        </div>
+      </div>
+
       <button type="button" class="reset-btn" id="btn-reset">習得チェックをリセット</button>
     </div>
   </div>
@@ -1179,6 +1229,27 @@
       ITEMS.forEach(function (it) { MAP[it.id] = it; });
 
       const STORAGE_KEY = 'organic_chem_trainer_mastered_v1';
+      const DISPLAY_KEY = 'organic_chem_trainer_display_v1';
+
+      function loadDisplay() {
+        try {
+          const raw = localStorage.getItem(DISPLAY_KEY);
+          if (raw) {
+            const obj = JSON.parse(raw);
+            return {
+              frame: (obj && ['compact', 'wide', 'full'].indexOf(obj.frame) !== -1) ? obj.frame : 'compact',
+              scale: (obj && typeof obj.scale === 'number' && obj.scale >= 80 && obj.scale <= 160) ? obj.scale : 100
+            };
+          }
+        } catch (e) {}
+        return { frame: 'compact', scale: 100 };
+      }
+
+      function saveDisplay(frame, scale) {
+        try { localStorage.setItem(DISPLAY_KEY, JSON.stringify({ frame: frame, scale: scale })); } catch (e) {}
+      }
+
+      const initDisp = loadDisplay();
       function loadMastered() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
@@ -1226,8 +1297,35 @@
         quizMiss: [],
         quizDone: false,
 
+        frameSize: initDisp.frame,
+        uiScale: initDisp.scale,
         resetArmed: false
       };
+
+      function applyDisplay() {
+        const root = document.documentElement;
+        root.style.setProperty('--ui-scale', String(state.uiScale / 100));
+        if (state.frameSize === 'compact') {
+          root.style.setProperty('--app-w', '480px');
+          root.style.setProperty('--app-h', 'min(820px, calc(100dvh - 32px))');
+          root.style.setProperty('--page-pad', '16px');
+          document.body.classList.remove('size-full');
+        } else if (state.frameSize === 'wide') {
+          root.style.setProperty('--app-w', '720px');
+          root.style.setProperty('--app-h', 'min(1200px, calc(100dvh - 24px))');
+          root.style.setProperty('--page-pad', '12px');
+          document.body.classList.remove('size-full');
+        } else {
+          root.style.setProperty('--app-w', '100%');
+          root.style.setProperty('--app-h', '100dvh');
+          root.style.setProperty('--page-pad', '0px');
+          document.body.classList.add('size-full');
+        }
+        const rangeEl = document.getElementById('range-scale');
+        const valEl = document.getElementById('scale-val');
+        if (rangeEl) rangeEl.value = String(state.uiScale);
+        if (valEl) valEl.textContent = state.uiScale + '%';
+      }
 
       function shuffle(arr) {
         const a = arr.slice();
@@ -1730,6 +1828,11 @@
         mark('set-card-dir', state.cardDir);
         mark('set-quiz-mode', state.quizMode);
         mark('set-quiz-len', state.quizLen);
+        mark('set-frame', state.frameSize);
+        const rangeEl = document.getElementById('range-scale');
+        const valEl = document.getElementById('scale-val');
+        if (rangeEl) rangeEl.value = String(state.uiScale);
+        if (valEl) valEl.textContent = state.uiScale + '%';
       }
 
       const drawerBg = document.getElementById('drawer-bg');
@@ -1892,6 +1995,21 @@
         }
       });
 
+      document.getElementById('set-frame').addEventListener('click', function (e) {
+        const c = e.target.closest('.chip'); if (!c) return;
+        state.frameSize = c.getAttribute('data-val');
+        applyDisplay();
+        saveDisplay(state.frameSize, state.uiScale);
+        syncDrawer();
+      });
+
+      document.getElementById('range-scale').addEventListener('input', function (e) {
+        state.uiScale = Number(e.target.value);
+        applyDisplay();
+        saveDisplay(state.frameSize, state.uiScale);
+      });
+
+      applyDisplay();
       updateProgress();
       renderSheet();
     })();
