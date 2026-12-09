@@ -289,10 +289,72 @@
       color: var(--muted);
     }
 
+    .col-header {
+      flex-shrink: 0;
+      padding: 2px 14px 4px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) 28px;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .col-header.is-func {
+      grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr) minmax(0, 0.92fr) 26px;
+    }
+
+    .col-toggle {
+      min-width: 0;
+      height: 28px;
+      padding: 0 6px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      border-bottom-width: 2.5px;
+      background: var(--bg-page);
+      color: var(--muted);
+      font-size: 0.7rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+      transition: all 0.12s;
+    }
+
+    .col-toggle:active {
+      transform: translateY(1px);
+      border-bottom-width: 1.5px;
+    }
+
+    .col-toggle.masked {
+      background: var(--duo-red-soft);
+      border-color: var(--duo-red);
+      color: var(--duo-red-dark);
+    }
+
+    .col-toggle-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--border-dark);
+      flex-shrink: 0;
+    }
+
+    .col-toggle.masked .col-toggle-dot {
+      background: var(--duo-red);
+    }
+
+    .col-hdr-done {
+      text-align: center;
+      font-size: 0.66rem;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
     .list-body {
       flex: 1;
       min-height: 0;
-      padding: 2px 14px 4px;
+      padding: 0 14px 4px;
       display: flex;
       flex-direction: column;
       justify-content: space-evenly;
@@ -946,8 +1008,9 @@
             <button type="button" class="cat-pill" data-cat="hydrocarbon">炭化水素基</button>
             <button type="button" class="cat-pill" data-cat="halogen">ハロゲン</button>
           </div>
-          <button type="button" class="mask-cycle-btn" id="btn-mask-cycle">隠す: 名称</button>
+          <button type="button" class="mask-cycle-btn off" id="btn-mask-random">ランダム</button>
         </div>
+        <div class="col-header is-func" id="sheet-col-header"></div>
         <div class="list-body" id="sheet-rows"></div>
         <div class="list-detail" id="sheet-detail">
           <span>赤いシートをタップして確認（下に代表例とコツを表示）</span>
@@ -1015,13 +1078,12 @@
       </div>
 
       <div class="set-group">
-        <div class="set-label">一覧の赤シート</div>
+        <div class="set-label">一覧の赤シート（複数選択OK）</div>
         <div class="chip-wrap" id="set-mask">
-          <button type="button" class="chip active" data-val="name">名称を隠す</button>
-          <button type="button" class="chip" data-val="cls">分類を隠す</button>
-          <button type="button" class="chip" data-val="structure">構造を隠す</button>
+          <button type="button" class="chip" data-val="structure">構造</button>
+          <button type="button" class="chip active" data-val="name">名称</button>
+          <button type="button" class="chip active" data-val="cls">分類</button>
           <button type="button" class="chip" data-val="random">ランダム</button>
-          <button type="button" class="chip" data-val="none">すべて表示</button>
         </div>
       </div>
 
@@ -1167,7 +1229,8 @@
 
         /* List */
         sheetCat: 'functional',
-        sheetMask: 'name', // 'name' | 'cls' | 'structure' | 'random' | 'none'
+        maskCols: { structure: false, name: true, cls: true },
+        maskRandom: false,
         randomMap: {},
         peeked: {},
         selectedId: null,
@@ -1263,25 +1326,41 @@
       /* ============================
          VIEW 1: LIST (RED SHEET)
          ============================ */
+      function isColMasked(id, col) {
+        if (state.maskRandom) return state.randomMap[id] === col;
+        return !!state.maskCols[col];
+      }
+
       function renderSheet() {
         const list = ITEMS.filter(function (it) { return it.category === state.sheetCat; });
         const isFunc = state.sheetCat === 'functional';
 
-        // If user switches to halogen/hydrocarbon while mask is 'cls', show 'name' seamlessly
-        const effMask = (!isFunc && state.sheetMask === 'cls') ? 'name' : state.sheetMask;
-        const maskLabels = { name: '隠す: 名称', cls: '隠す: 分類', structure: '隠す: 構造', random: '隠す: ランダム', none: 'すべて表示' };
-        const maskBtn = document.getElementById('btn-mask-cycle');
-        maskBtn.textContent = maskLabels[effMask];
-        maskBtn.classList.toggle('off', effMask === 'none');
+        // Random button state
+        const rndBtn = document.getElementById('btn-mask-random');
+        rndBtn.classList.toggle('off', !state.maskRandom);
+
+        // Clickable column header toggles (tap any column directly to hide/show!)
+        const hdr = document.getElementById('sheet-col-header');
+        hdr.className = 'col-header' + (isFunc ? ' is-func' : '');
+        function colBtn(col, label) {
+          const on = !state.maskRandom && !!state.maskCols[col];
+          return '<button type="button" class="col-toggle' + (on ? ' masked' : '') + '" data-col-toggle="' + col + '">' +
+            '<span class="col-toggle-dot"></span><span>' + label + (on ? ' 隠' : '') + '</span></button>';
+        }
+        hdr.innerHTML =
+          colBtn('structure', '構造') +
+          colBtn('name', '名称') +
+          (isFunc ? colBtn('cls', '分類') : '') +
+          '<span class="col-hdr-done">済</span>';
 
         let html = '';
         list.forEach(function (it) {
           const done = state.mastered.has(it.id);
           const sel = state.selectedId === it.id;
 
-          const mStruct = effMask === 'structure' || (effMask === 'random' && state.randomMap[it.id] === 'structure');
-          const mName = effMask === 'name' || (effMask === 'random' && state.randomMap[it.id] === 'name');
-          const mCls = isFunc && (effMask === 'cls' || (effMask === 'random' && state.randomMap[it.id] === 'cls'));
+          const mStruct = isColMasked(it.id, 'structure');
+          const mName = isColMasked(it.id, 'name');
+          const mCls = isFunc && isColMasked(it.id, 'cls');
 
           const pStruct = !!state.peeked[it.id + ':structure'];
           const pName = !!state.peeked[it.id + ':name'];
@@ -1306,14 +1385,14 @@
         const detail = document.getElementById('sheet-detail');
         const selItem = state.selectedId ? MAP[state.selectedId] : null;
         if (selItem && selItem.category === state.sheetCat) {
-          const nameHidden = (effMask === 'name' || (effMask === 'random' && state.randomMap[selItem.id] === 'name')) && !state.peeked[selItem.id + ':name'];
-          const clsHidden = isFunc && (effMask === 'cls' || (effMask === 'random' && state.randomMap[selItem.id] === 'cls')) && !state.peeked[selItem.id + ':cls'];
+          const nameHidden = isColMasked(selItem.id, 'name') && !state.peeked[selItem.id + ':name'];
+          const clsHidden = isFunc && isColMasked(selItem.id, 'cls') && !state.peeked[selItem.id + ':cls'];
           const headTitle = (nameHidden ? '？？？' : selItem.name) + (isFunc ? ' → ' + (clsHidden ? '？？？' : selItem.clsShort) : '');
           detail.innerHTML =
             '<div><strong>' + headTitle + '</strong>（' + selItem.general + '）</div>' +
             '<div>例：' + selItem.ex + '</div>';
         } else {
-          detail.innerHTML = '<span>赤いシートをタップして確認（下に代表例と一般式を表示）</span>';
+          detail.innerHTML = '<span>列の見出しをタップで隠す項目を切替 ／ 赤いシートをタップで答え表示</span>';
         }
       }
 
@@ -1672,7 +1751,11 @@
           });
         }
         mark('set-scope', state.scope);
-        mark('set-mask', state.sheetMask);
+        document.querySelectorAll('#set-mask .chip').forEach(function (c) {
+          const v = c.getAttribute('data-val');
+          if (v === 'random') c.classList.toggle('active', state.maskRandom);
+          else c.classList.toggle('active', !state.maskRandom && !!state.maskCols[v]);
+        });
         mark('set-card-dir', state.cardDir);
         mark('set-quiz-mode', state.quizMode);
         mark('set-quiz-len', state.quizLen);
@@ -1712,15 +1795,31 @@
         renderSheet();
       });
 
-      // List mask cycle
-      document.getElementById('btn-mask-cycle').addEventListener('click', function () {
-        const order = state.sheetCat === 'functional'
-          ? ['name', 'cls', 'structure', 'random', 'none']
-          : ['name', 'structure', 'random', 'none'];
-        const curIdx = order.indexOf(state.sheetMask);
-        state.sheetMask = order[(curIdx + 1) % order.length];
-        if (state.sheetMask === 'random') buildRandomMap();
+      // List column header direct multi-toggle
+      document.getElementById('sheet-col-header').addEventListener('click', function (e) {
+        const b = e.target.closest('[data-col-toggle]');
+        if (!b) return;
+        const col = b.getAttribute('data-col-toggle');
+        if (state.maskRandom) {
+          state.maskRandom = false;
+          state.maskCols = { structure: false, name: false, cls: false };
+          state.maskCols[col] = true;
+        } else {
+          state.maskCols[col] = !state.maskCols[col];
+        }
+        Object.keys(state.peeked).forEach(function (k) {
+          if (k.endsWith(':' + col)) delete state.peeked[k];
+        });
+        syncDrawer();
+        renderSheet();
+      });
+
+      // List random toggle
+      document.getElementById('btn-mask-random').addEventListener('click', function () {
+        state.maskRandom = !state.maskRandom;
+        if (state.maskRandom) buildRandomMap();
         state.peeked = {};
+        syncDrawer();
         renderSheet();
       });
 
@@ -1737,10 +1836,7 @@
           const id = cell.getAttribute('data-id');
           const col = cell.getAttribute('data-cell');
           state.selectedId = id;
-          const isFunc = state.sheetCat === 'functional';
-          const effMask = (!isFunc && state.sheetMask === 'cls') ? 'name' : state.sheetMask;
-          const isMasked = effMask === col || (effMask === 'random' && state.randomMap[id] === col);
-          if (isMasked) {
+          if (isColMasked(id, col)) {
             const key = id + ':' + col;
             state.peeked[key] = !state.peeked[key];
           }
@@ -1759,8 +1855,14 @@
 
       document.getElementById('set-mask').addEventListener('click', function (e) {
         const c = e.target.closest('.chip'); if (!c) return;
-        state.sheetMask = c.getAttribute('data-val');
-        if (state.sheetMask === 'random') buildRandomMap();
+        const v = c.getAttribute('data-val');
+        if (v === 'random') {
+          state.maskRandom = !state.maskRandom;
+          if (state.maskRandom) buildRandomMap();
+        } else {
+          state.maskRandom = false;
+          state.maskCols[v] = !state.maskCols[v];
+        }
         state.peeked = {};
         syncDrawer();
         renderSheet();
