@@ -28,9 +28,9 @@
       --font: 'Hiragino Maru Gothic ProN', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', system-ui, -apple-system, sans-serif;
       --mono: 'SFMono-Regular', Consolas, Menlo, monospace;
       --ui-scale: 1;
-      --app-w: 480px;
-      --app-h: min(820px, calc(100dvh - 32px));
-      --page-pad: 16px;
+      --app-w: min(860px, 100%);
+      --app-h: 100dvh;
+      --page-pad: 0px;
     }
 
     * {
@@ -76,7 +76,14 @@
       overflow: hidden;
     }
 
-    @media (min-width: 520px) {
+    .pc-only-btn {
+      display: none;
+    }
+
+    @media (min-width: 600px) {
+      .pc-only-btn {
+        display: inline-flex;
+      }
       body {
         display: flex;
         align-items: center;
@@ -85,6 +92,12 @@
       }
       .app {
         height: var(--app-h);
+        border-left: 1.5px solid var(--border);
+        border-right: 1.5px solid var(--border);
+        border-radius: 0;
+        box-shadow: none;
+      }
+      body.size-compact .app {
         border: 2px solid var(--border);
         border-radius: 24px;
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.06);
@@ -92,7 +105,6 @@
       body.size-full .app {
         border: none;
         border-radius: 0;
-        box-shadow: none;
       }
     }
 
@@ -313,6 +325,24 @@
 
     .col-header.is-func {
       grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr) minmax(0, 0.92fr) 26px;
+    }
+
+    .col-ex-cell {
+      display: none;
+    }
+
+    @media (min-width: 660px) {
+      body:not(.size-compact) .col-ex-cell {
+        display: flex;
+      }
+      body:not(.size-compact) .col-header,
+      body:not(.size-compact) .list-row {
+        grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr) minmax(0, 1.35fr) 30px;
+      }
+      body:not(.size-compact) .col-header.is-func,
+      body:not(.size-compact) .list-row.is-func {
+        grid-template-columns: minmax(0, 0.62fr) minmax(0, 0.92fr) minmax(0, 0.92fr) minmax(0, 1.35fr) 30px;
+      }
     }
 
     .col-toggle {
@@ -1022,6 +1052,14 @@
         <div class="progress-inner" id="progress-bar" style="width: 0%;"></div>
       </div>
       <span class="top-count" id="mastery-count">0/19</span>
+      <button type="button" class="gear-btn pc-only-btn" id="btn-quick-full" aria-label="画面いっぱい切替" title="画面いっぱい切替">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <polyline points="9 21 3 21 3 15"></polyline>
+          <line x1="21" y1="3" x2="14" y2="10"></line>
+          <line x1="3" y1="21" x2="10" y2="14"></line>
+        </svg>
+      </button>
       <button type="button" class="gear-btn" id="btn-open-settings" aria-label="設定">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <line x1="4" y1="6" x2="20" y2="6"></line>
@@ -1119,6 +1157,7 @@
           <button type="button" class="chip" data-val="structure">構造</button>
           <button type="button" class="chip active" data-val="name">名称</button>
           <button type="button" class="chip active" data-val="cls">分類</button>
+          <button type="button" class="chip" data-val="ex">代表例</button>
           <button type="button" class="chip" data-val="random">ランダム</button>
         </div>
       </div>
@@ -1147,15 +1186,15 @@
       </div>
 
       <div class="set-group">
-        <div class="set-label">画面サイズ（縦画面PC向け調整）</div>
+        <div class="set-label">画面サイズ（PC縦画面でも余白なくフィット）</div>
         <div class="chip-wrap" id="set-frame">
-          <button type="button" class="chip active" data-val="compact">標準</button>
-          <button type="button" class="chip" data-val="wide">大きめ</button>
+          <button type="button" class="chip active" data-val="auto">自動フィット</button>
+          <button type="button" class="chip" data-val="compact">スマホ幅</button>
           <button type="button" class="chip" data-val="full">画面いっぱい</button>
         </div>
         <div class="scale-row">
           <span class="set-label" style="min-width:44px;">拡大率</span>
-          <input type="range" class="scale-slider" id="range-scale" min="80" max="160" step="5" value="100" aria-label="文字とUIの拡大率">
+          <input type="range" class="scale-slider" id="range-scale" min="80" max="180" step="5" value="100" aria-label="文字とUIの拡大率">
           <span class="scale-val" id="scale-val">100%</span>
         </div>
       </div>
@@ -1229,7 +1268,12 @@
       ITEMS.forEach(function (it) { MAP[it.id] = it; });
 
       const STORAGE_KEY = 'organic_chem_trainer_mastered_v1';
-      const DISPLAY_KEY = 'organic_chem_trainer_display_v1';
+      const DISPLAY_KEY = 'organic_chem_trainer_display_v2';
+
+      function defaultScaleForViewport() {
+        if (window.innerWidth >= 700 && window.innerHeight >= 1000) return 120;
+        return 100;
+      }
 
       function loadDisplay() {
         try {
@@ -1237,12 +1281,12 @@
           if (raw) {
             const obj = JSON.parse(raw);
             return {
-              frame: (obj && ['compact', 'wide', 'full'].indexOf(obj.frame) !== -1) ? obj.frame : 'compact',
-              scale: (obj && typeof obj.scale === 'number' && obj.scale >= 80 && obj.scale <= 160) ? obj.scale : 100
+              frame: (obj && ['auto', 'compact', 'full'].indexOf(obj.frame) !== -1) ? obj.frame : 'auto',
+              scale: (obj && typeof obj.scale === 'number' && obj.scale >= 80 && obj.scale <= 180) ? obj.scale : defaultScaleForViewport()
             };
           }
         } catch (e) {}
-        return { frame: 'compact', scale: 100 };
+        return { frame: 'auto', scale: defaultScaleForViewport() };
       }
 
       function saveDisplay(frame, scale) {
@@ -1271,7 +1315,7 @@
 
         /* List */
         sheetCat: 'functional',
-        maskCols: { structure: false, name: true, cls: true },
+        maskCols: { structure: false, name: true, cls: true, ex: false },
         maskRandom: false,
         randomMap: {},
         peeked: {},
@@ -1305,21 +1349,22 @@
       function applyDisplay() {
         const root = document.documentElement;
         root.style.setProperty('--ui-scale', String(state.uiScale / 100));
+        document.body.classList.remove('size-compact', 'size-full');
         if (state.frameSize === 'compact') {
           root.style.setProperty('--app-w', '480px');
           root.style.setProperty('--app-h', 'min(820px, calc(100dvh - 32px))');
           root.style.setProperty('--page-pad', '16px');
-          document.body.classList.remove('size-full');
-        } else if (state.frameSize === 'wide') {
-          root.style.setProperty('--app-w', '720px');
-          root.style.setProperty('--app-h', 'min(1200px, calc(100dvh - 24px))');
-          root.style.setProperty('--page-pad', '12px');
-          document.body.classList.remove('size-full');
-        } else {
+          document.body.classList.add('size-compact');
+        } else if (state.frameSize === 'full') {
           root.style.setProperty('--app-w', '100%');
           root.style.setProperty('--app-h', '100dvh');
           root.style.setProperty('--page-pad', '0px');
           document.body.classList.add('size-full');
+        } else {
+          // 'auto': fills vertical PC monitors cleanly without huge outer margins
+          root.style.setProperty('--app-w', 'min(880px, 100%)');
+          root.style.setProperty('--app-h', '100dvh');
+          root.style.setProperty('--page-pad', '0px');
         }
         const rangeEl = document.getElementById('range-scale');
         const valEl = document.getElementById('scale-val');
@@ -1416,10 +1461,16 @@
           return '<button type="button" class="col-toggle' + (on ? ' masked' : '') + '" data-col-toggle="' + col + '">' +
             '<span class="col-toggle-dot"></span><span>' + label + (on ? ' 隠' : '') + '</span></button>';
         }
+        function colBtnEx() {
+          const on = !state.maskRandom && !!state.maskCols.ex;
+          return '<button type="button" class="col-toggle col-ex-cell' + (on ? ' masked' : '') + '" data-col-toggle="ex">' +
+            '<span class="col-toggle-dot"></span><span>代表例' + (on ? ' 隠' : '') + '</span></button>';
+        }
         hdr.innerHTML =
           colBtn('structure', '構造') +
           colBtn('name', '名称') +
           (isFunc ? colBtn('cls', '分類') : '') +
+          colBtnEx() +
           '<span class="col-hdr-done">済</span>';
 
         let html = '';
@@ -1430,14 +1481,17 @@
           const mStruct = isColMasked(it.id, 'structure');
           const mName = isColMasked(it.id, 'name');
           const mCls = isFunc && isColMasked(it.id, 'cls');
+          const mEx = isColMasked(it.id, 'ex');
 
           const pStruct = !!state.peeked[it.id + ':structure'];
           const pName = !!state.peeked[it.id + ':name'];
           const pCls = !!state.peeked[it.id + ':cls'];
+          const pEx = !!state.peeked[it.id + ':ex'];
 
           const cStruct = 'tap-box col-struct' + (mStruct && !pStruct ? ' masked' : '') + (mStruct && pStruct ? ' peeked' : '');
           const cName = 'tap-box' + (mName && !pName ? ' masked' : '') + (mName && pName ? ' peeked' : '');
           const cCls = 'tap-box col-cls' + (mCls && !pCls ? ' masked' : '') + (mCls && pCls ? ' peeked' : '');
+          const cEx = 'tap-box col-ex-cell' + (mEx && !pEx ? ' masked' : '') + (mEx && pEx ? ' peeked' : '');
 
           html += '<div class="list-row' + (isFunc ? ' is-func' : '') + (sel ? ' selected' : '') + '">';
           html += '<div class="' + cStruct + '" data-cell="structure" data-id="' + it.id + '">' + renderVisual(it, 'compact') + '</div>';
@@ -1445,6 +1499,7 @@
           if (isFunc) {
             html += '<div class="' + cCls + '" data-cell="cls" data-id="' + it.id + '">' + it.clsShort + '</div>';
           }
+          html += '<div class="' + cEx + '" style="font-size:0.72rem;color:var(--muted);" data-cell="ex" data-id="' + it.id + '"><span>' + it.ex + '</span></div>';
           html += '<button type="button" class="done-dot' + (done ? ' on' : '') + '" data-check="' + it.id + '" aria-label="習得">✓</button>';
           html += '</div>';
         });
@@ -1993,6 +2048,13 @@
           if (!state.quizAnswered && ['1', '2', '3', '4'].indexOf(e.key) !== -1) pickQuiz(Number(e.key) - 1);
           else if (state.quizAnswered && e.key === 'Enter') { e.preventDefault(); nextQuiz(); }
         }
+      });
+
+      document.getElementById('btn-quick-full').addEventListener('click', function () {
+        state.frameSize = state.frameSize === 'full' ? 'auto' : 'full';
+        applyDisplay();
+        saveDisplay(state.frameSize, state.uiScale);
+        syncDrawer();
       });
 
       document.getElementById('set-frame').addEventListener('click', function (e) {
